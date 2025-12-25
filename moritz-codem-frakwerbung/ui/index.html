@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fraktionswerbung</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(120% 90% at 10% 10%, rgba(120, 190, 255, 0.10) 0%, rgba(0,0,0,0) 60%),
+        radial-gradient(120% 90% at 90% 30%, rgba(255, 120, 220, 0.08) 0%, rgba(0,0,0,0) 55%),
+        linear-gradient(180deg, rgba(8,10,13,1) 0%, rgba(4,5,7,1) 100%);
+      color: rgba(255,255,255,0.92);
+      display: flex;
+      flex-direction: column;
+      padding: 1em;
+      padding-top: 1.65em; /* Spacer oben */
+      gap: 0.85em;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75em;
+    }
+
+    .titlewrap { display: flex; flex-direction: column; gap: 0.25em; }
+    .title {
+      font-size: 1.22em;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: rgba(255,255,255,0.95);
+      text-shadow: 0 0 1.2em rgba(120,190,255,0.10);
+    }
+    .sub {
+      font-size: 0.80em;
+      font-weight: 450;
+      color: rgba(255,255,255,0.55);
+    }
+
+    .actions { display: flex; gap: 0.5em; align-items: center; }
+    .iconbtn {
+      width: 2.55em;
+      height: 2.55em;
+      border: none;
+      border-radius: 0.95em;
+      background: rgba(255,255,255,0.07);
+      color: rgba(255,255,255,0.95);
+      font-size: 1.25em;
+      font-weight: 750;
+      cursor: pointer;
+      box-shadow: 0 0.6em 1.6em rgba(0,0,0,0.35);
+      backdrop-filter: blur(0.6em);
+    }
+    .iconbtn:active { transform: scale(0.98); }
+    .iconbtn.hidden { display: none; }
+
+    .feed {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75em;
+      padding-right: 0.25em;
+    }
+
+    .card {
+      display: flex;
+      gap: 0.80em;
+      background: rgba(255,255,255,0.055);
+      border-radius: 1.15em;
+      padding: 0.95em;
+      border: 0.12em solid rgba(255,255,255,0.06);
+      box-shadow: 0 0.9em 2em rgba(0,0,0,0.40);
+      backdrop-filter: blur(0.7em);
+    }
+
+
+    .content { flex: 1; display: flex; flex-direction: column; gap: 0.40em; }
+    .facname {
+      font-size: 0.98em;
+      font-weight: 700;
+      line-height: 1.15em;
+      color: rgba(255,255,255,0.95);
+    }
+    .msg {
+      font-size: 0.90em;
+      font-weight: 450;
+      line-height: 1.28em;
+      color: rgba(255,255,255,0.88);
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .loading {
+      text-align: center;
+      color: rgba(255,255,255,0.55);
+      padding: 2em 0;
+      font-size: 0.95em;
+      font-weight: 500;
+    }
+
+    .footer { display: flex; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 1.05em;
+      padding: 0.95em;
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.95);
+      font-size: 0.98em;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0.9em 2em rgba(0,0,0,0.35);
+      backdrop-filter: blur(0.7em);
+    }
+    .btn:active { transform: scale(0.99); }
+
+    .modalback {
+      position: fixed;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.60);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1em;
+    }
+    .modal {
+      width: 100%;
+      background: rgba(10,12,16,0.96);
+      border-radius: 1.25em;
+      border: 0.12em solid rgba(255,255,255,0.07);
+      padding: 1em;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75em;
+      box-shadow: 0 1.2em 2.6em rgba(0,0,0,0.55);
+      backdrop-filter: blur(0.9em);
+    }
+    .modal h2 { font-size: 1.05em; font-weight: 800; color: rgba(255,255,255,0.95); }
+    .modal p { font-size: 0.82em; color: rgba(255,255,255,0.55); font-weight: 500; }
+
+    textarea {
+      width: 100%;
+      height: 7.8em;
+      resize: none;
+      border: none;
+      outline: none;
+      border-radius: 1.1em;
+      padding: 0.95em;
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.95);
+      font-size: 0.92em;
+      line-height: 1.25em;
+      border: 0.12em solid rgba(255,255,255,0.06);
+    }
+
+    .row { display: flex; gap: 0.5em; }
+    .row .btn { flex: 1; width: auto; }
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(127,208,255,0.22) 0%, rgba(255,120,220,0.16) 100%);
+      color: rgba(255,255,255,0.95);
+      border: 0.12em solid rgba(255,255,255,0.06);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="titlewrap">
+      <div class="title">Fraktionswerbung</div>
+      <div class="sub">Oeffentliche Ankuendigungen</div>
+    </div>
+    <div class="actions">
+      <button id="btnAdd" class="iconbtn hidden" title="Posten">+</button>
+    </div>
+  </div>
+
+  <div id="feed" class="feed">
+    <div id="loading" class="loading">Laedt...</div>
+  </div>
+
+  <div class="footer">
+    <button id="btnRefresh" class="btn">Refresh</button>
+  </div>
+
+  <div id="modalback" class="modalback">
+    <div class="modal">
+      <h2>Neuer Post</h2>
+      <p id="modalInfo">Du postest als: -</p>
+      <textarea id="txtMessage" maxlength="240" placeholder="Text eingeben..."></textarea>
+      <div class="row">
+        <button id="btnCancel" class="btn">Abbrechen</button>
+        <button id="btnSend" class="btn primary">Senden</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pendingCallbacks = {};
+    let canPost = false;
+    let myFaction = null;
+
+    function generateCallbackId() {
+      return 'cb_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    function sendCallback(action, payload) {
+      return new Promise((resolve) => {
+        const callbackId = generateCallbackId();
+        pendingCallbacks[callbackId] = resolve;
+
+        window.parent.postMessage({
+          type: 'mphone:callback',
+          action: action,
+          payload: payload || {},
+          callbackId: callbackId,
+          server: true
+        }, '*');
+
+        setTimeout(() => {
+          if (pendingCallbacks[callbackId]) {
+            resolve({ success: false, error: 'timeout' });
+            delete pendingCallbacks[callbackId];
+          }
+        }, 10000);
+      });
+    }
+
+    function setLoading(on) {
+      const loading = document.getElementById('loading');
+      loading.style.display = on ? 'block' : 'none';
+    }
+
+    function createCard(post) {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const content = document.createElement('div');
+      content.className = 'content';
+
+      const fac = document.createElement('div');
+      fac.className = 'facname';
+      fac.textContent = post.label || post.job || 'Unbekannt';
+
+      const msg = document.createElement('div');
+      msg.className = 'msg';
+      msg.textContent = post.message || '';
+
+      content.appendChild(fac);
+      content.appendChild(msg);
+
+      card.appendChild(content);
+
+      return card;
+    }
+
+    async function loadInit() {
+      const res = await sendCallback('init', {});
+      if (res && res.success) {
+        canPost = !!res.canPost;
+        myFaction = res.faction || null;
+
+        const btnAdd = document.getElementById('btnAdd');
+        if (canPost) btnAdd.classList.remove('hidden');
+        else btnAdd.classList.add('hidden');
+
+        const modalInfo = document.getElementById('modalInfo');
+        if (myFaction) modalInfo.textContent = 'Du postest als: ' + (myFaction.label || myFaction.job);
+        else modalInfo.textContent = 'Du hast keine Post-Berechtigung.';
+      }
+    }
+
+    async function loadPosts() {
+      setLoading(true);
+
+      const res = await sendCallback('getPosts', { page: 0 });
+      const feed = document.getElementById('feed');
+
+      const nodes = Array.from(feed.children);
+      nodes.forEach(n => { if (n.id !== 'loading') feed.removeChild(n); });
+
+      if (res && res.success) {
+        const posts = res.posts || [];
+        if (posts.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'loading';
+          empty.textContent = 'Noch keine Posts.';
+          feed.appendChild(empty);
+        } else {
+          posts.forEach(p => feed.appendChild(createCard(p)));
+        }
+      }
+
+      setLoading(false);
+    }
+
+    function openModal() {
+      if (!canPost) return;
+      document.getElementById('txtMessage').value = '';
+      document.getElementById('modalback').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('modalback').style.display = 'none';
+    }
+
+    async function sendPost() {
+      const msg = (document.getElementById('txtMessage').value || '').trim();
+      if (!msg) return;
+
+      const res = await sendCallback('createPost', { message: msg });
+      if (res && res.success) {
+        closeModal();
+        await loadPosts();
+      } else {
+        window.parent.postMessage({
+          type: 'mphone:notification',
+          header: 'Fraktionswerbung',
+          message: 'Konnte nicht posten: ' + (res && res.error ? res.error : 'unknown')
+        }, '*');
+      }
+    }
+
+    function maybeNotifyFromBroadcast(post) {
+      // Phone Notification nur wenn App nicht im Fokus ist, sonst nervt das beim scrollen
+      const shouldNotify = document.hidden || !document.hasFocus();
+      if (!shouldNotify) return;
+
+      window.parent.postMessage({
+        type: 'mphone:notification',
+        header: post.label || 'Fraktionswerbung',
+        message: post.message || ''
+      }, '*');
+    }
+
+    window.addEventListener('message', function(event) {
+      const data = event.data;
+      if (!data || !data.type) return;
+
+      switch (data.type) {
+        case 'mphone:init':
+          loadInit().then(loadPosts);
+          break;
+
+        case 'mphone:callback:response':
+          const cb = pendingCallbacks[data.callbackId];
+          if (cb) {
+            cb(data.result);
+            delete pendingCallbacks[data.callbackId];
+          }
+          break;
+
+        case 'broadcast':
+          // Readme: Server -> App broadcast
+          if (data.payload && data.payload.id) {
+            // 1) Live prepend
+            const feed = document.getElementById('feed');
+            const card = createCard(data.payload);
+            const firstReal = Array.from(feed.children).find(n => n.id !== 'loading');
+            if (firstReal) feed.insertBefore(card, firstReal);
+            else feed.appendChild(card);
+
+            // 2) Echte Phone-Notification
+            maybeNotifyFromBroadcast(data.payload);
+          }
+          break;
+      }
+    });
+
+    document.getElementById('btnAdd').addEventListener('click', openModal);
+    document.getElementById('btnCancel').addEventListener('click', closeModal);
+    document.getElementById('btnSend').addEventListener('click', sendPost);
+    document.getElementById('btnRefresh').addEventListener('click', loadPosts);
+
+    // Browser test
+    if (window.location.protocol === 'file:' || window.location.hostname === 'localhost') {
+      setTimeout(() => {
+        window.dispatchEvent(new MessageEvent('message', { data: { type: 'mphone:init' } }));
+      }, 250);
+    }
+    // --- HARD KEY SHIELD ---
+    // Stoppt, dass Keydowns ins Phone/Parent bubble'n und dir den Input-Fokus klauen.
+    window.addEventListener('keydown', function(e) {
+      // ESC lassen wir zu (optional: close)
+      if (e.key === 'Escape') {
+        // Wenn Modal offen -> nur Modal schließen
+        const mb = document.getElementById('modalback');
+        if (mb && mb.style.display === 'flex') {
+          mb.style.display = 'none';
+          e.stopPropagation();
+          return;
+        }
+
+        // Sonst App schließen
+        window.parent.postMessage({ type: 'mphone:close' }, '*');
+        e.stopPropagation();
+        return;
+      }
+
+      // Alles andere: NICHT ans Parent durchreichen
+      e.stopPropagation();
+    }, true);
+
+    // Wenn du im Textfeld bist, darf normal getippt werden.
+    // Extra: Fokus wieder reinprügeln falls Phone/Parent ihn klaut.
+    function keepFocusOnTextarea() {
+      const mb = document.getElementById('modalback');
+      if (!mb || mb.style.display !== 'flex') return;
+      const ta = document.getElementById('txtMessage');
+      if (!ta) return;
+      if (document.activeElement !== ta) {
+        ta.focus({ preventScroll: true });
+      }
+    }
+    setInterval(keepFocusOnTextarea, 150);
+
+    // Beim Öffnen vom Modal direkt Fokus
+    const _openModal = openModal;
+    openModal = function() {
+      _openModal();
+      setTimeout(() => {
+        const ta = document.getElementById('txtMessage');
+        if (ta) ta.focus({ preventScroll: true });
+      }, 50);
+    };
+
+
+
+
+
+  </script>
+</body>
+</html>
